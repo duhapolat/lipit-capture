@@ -263,6 +263,13 @@ const FAILURE_PATTERNS: &[(&[&str], &str, &str)] = &[
         "Kaynak erişimi reddetti veya geçici bağlantının süresi doldu (403). Videoyu yeniden getirip tekrar dene.",
     ),
     (
+        // Must precede EXTRACTOR_OUTDATED: yt-dlp appends "please report this
+        // issue" to TLS failures, which are not fixed by updating the engine.
+        &["[ssl:", "sslerror"],
+        "NETWORK_ERROR",
+        "Kaynakla güvenli bağlantı kurulamadı. VPN, DPI aracı veya güvenlik yazılımı bağlantıyı bozuyor olabilir; tekrar dene.",
+    ),
+    (
         &["unable to extract", "nsig extraction failed", "signature extraction failed", "please report this issue", "update to the latest version", "unable to decrypt"],
         "EXTRACTOR_OUTDATED",
         "Medya motoru bu kaynağı çözemedi. Motorlar menüsünden yt-dlp'yi güncelleyip tekrar dene.",
@@ -512,6 +519,7 @@ mod tests {
             ("ERROR: [site] abc: Video unavailable", "MEDIA_UNAVAILABLE"),
             ("ERROR: unable to download video data: HTTP Error 403: Forbidden", "ACCESS_DENIED"),
             ("ERROR: unable to download webpage: HTTP Error 429: Too Many Requests", "RATE_LIMITED"),
+            ("ERROR: [site] abc: Unable to download API page: [SSL: INVALID_SESSION_ID] invalid session id (_ssl.c:1087); please report this issue", "NETWORK_ERROR"),
             ("ERROR: [site] abc: Unable to extract initial data; please report this issue", "EXTRACTOR_OUTDATED"),
             ("ERROR: Unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>", "NETWORK_ERROR"),
             ("ERROR: This video is DRM protected", "DRM_PROTECTED"),

@@ -331,6 +331,7 @@ pub fn yt_dlp_args(
     let settings = load(app)?;
     let mut args = request_header_args(context);
     args.extend(rate_limit_args(stage));
+    args.extend(address_family_args(has_ipv4_route()));
     if settings.compatibility.cookies_enabled {
         if settings.compatibility.cookie_browser == CookieBrowser::File {
             let path = cookie_file(settings.compatibility.cookie_file.as_deref())?;
@@ -362,6 +363,24 @@ pub fn yt_dlp_args(
         ]);
     }
     Ok(args)
+}
+
+/// Some networks and packet filters corrupt IPv6 TLS handshakes while IPv4
+/// works, which surfaces as random bot checks and SSL errors. Prefer IPv4
+/// whenever it is available, and leave IPv6-only networks untouched.
+fn address_family_args(ipv4_available: bool) -> Vec<String> {
+    if ipv4_available {
+        vec!["--force-ipv4".into()]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Connecting a UDP socket only performs a local route lookup; no packet is sent.
+fn has_ipv4_route() -> bool {
+    std::net::UdpSocket::bind("0.0.0.0:0")
+        .and_then(|socket| socket.connect("1.1.1.1:443"))
+        .is_ok()
 }
 
 fn rate_limit_args(stage: EngineStage) -> Vec<String> {
@@ -519,6 +538,12 @@ mod tests {
         assert!(resolve
             .windows(2)
             .any(|pair| pair == ["--extractor-retries", "1"]));
+    }
+
+    #[test]
+    fn forces_ipv4_only_when_it_is_available() {
+        assert_eq!(address_family_args(true), ["--force-ipv4"]);
+        assert!(address_family_args(false).is_empty());
     }
 
     #[test]

@@ -4,6 +4,10 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini izle
 
 ## [Yayımlanmamış]
 
+### Düzeltilenler
+- IPv6 bağlantısı bozulan ağlarda YouTube'un rastgele bot doğrulaması veya SSL hatası vermesi giderildi; IPv4 varsa medya motoru onu kullanıyor.
+- SSL hataları artık "yt-dlp'yi güncelle" yerine bağlantı sorunu olarak anlatılıyor.
+
 ## [1.0.0-beta.6] - 2026-10-14
 
 ### Güvenlik
