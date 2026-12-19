@@ -1,8 +1,10 @@
 name: Nightly engine smoke test
 
-# Media sites change often. This job resolves an openly licensed sample video
+# Media sites change often. This job resolves openly licensed sample videos
 # with the bundled engine every night, so a breaking site change is noticed
-# before users report it. On failure it opens (or updates) one tracking issue.
+# before users report it. On failure it opens (or updates) one tracking issue
+# and closes it again once the test passes. YouTube blocking the build machine
+# is reported as a warning because it does not indicate a broken engine.
 
 on:
   schedule:
@@ -29,18 +31,8 @@ jobs:
       - name: Fetch verified media engines
         run: node scripts/prepare-binaries.mjs x86_64-pc-windows-msvc
 
-      - name: Resolve the openly licensed sample video
-        id: resolve
-        shell: pwsh
-        run: |
-          $url = node -e "import('./scripts/test-media-source.mjs').then(m => console.log(m.testMediaUrl))"
-          $bin = "apps/desktop/src-tauri/binaries"
-          & "$bin/yt-dlp.exe" --ignore-config --no-warnings --skip-download --dump-single-json `
-            --js-runtimes "deno:$bin/deno.exe" -- $url | Out-File metadata.json -Encoding utf8
-          if ($LASTEXITCODE -ne 0) { throw "yt-dlp could not resolve the sample video" }
-          $json = Get-Content metadata.json -Raw | ConvertFrom-Json
-          if (-not $json.formats -or $json.formats.Count -lt 1) { throw "No formats returned" }
-          Write-Output "Resolved: $($json.title) with $($json.formats.Count) formats"
+      - name: Resolve openly licensed sample videos
+        run: node scripts/test-engine-smoke.mjs
 
       - name: Report failure
         if: failure()
@@ -53,3 +45,15 @@ jobs:
           $existing = gh issue list --state open --search "$title in:title" --json number --jq '.[0].number'
           if ($existing) { gh issue comment $existing --body $body }
           else { gh issue create --title $title --body $body --label "motor" 2>$null; if ($LASTEXITCODE -ne 0) { gh issue create --title $title --body $body } }
+
+      - name: Close the tracking issue after recovery
+        if: success()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $title = "Gece motor testi başarısız"
+          $existing = gh issue list --state open --search "$title in:title" --json number --jq '.[0].number'
+          if ($existing) {
+            gh issue close $existing --comment "Motor testi yeniden geçti. Çalıştırma: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          }

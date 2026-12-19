@@ -15,6 +15,7 @@
     "test:resolve-ui": "node scripts/test-resolve-ui.mjs",
     "test:widget": "node scripts/test-quick-widget.mjs",
     "test:pipeline": "node scripts/test-media-pipeline.mjs",
+    "test:engine": "node scripts/test-engine-smoke.mjs",
     "test:extension": "node apps/extension/scripts/build.mjs && node apps/extension/scripts/test-candidate-store.mjs",
     "test:rust": "node scripts/test-rust.mjs",
     "check:rust": "node scripts/check-rust-lints.mjs",
